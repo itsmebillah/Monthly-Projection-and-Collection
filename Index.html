@@ -1821,20 +1821,20 @@
           html += `
             <div class="card" style="margin-bottom: 10px; padding: 10px 12px;">
               <div style="display:flex; justify-content:space-between; gap:0.75rem; align-items:flex-start; margin-bottom:0.5rem;">
-                <div style="font-weight:700; color:#0f172a;">RSM: ${group.rsmName}</div>
+                <div style="font-weight:700; color:#0f172a;">RSM: ${escapeHtml(group.rsmName)}</div>
                 <div class="text-sm" style="color:#475569; white-space:nowrap;">${group.items.length} Pending</div>
               </div>
-              ${group.rsmId ? `<div class="text-sm" style="color:#64748b; margin-bottom:0.55rem;">RSM ID: ${group.rsmId}</div>` : ''}
+              ${group.rsmId ? `<div class="text-sm" style="color:#64748b; margin-bottom:0.55rem;">RSM ID: ${escapeHtml(group.rsmId)}</div>` : ''}
           `;
 
           group.items.forEach(item => {
             html += `
               <div style="display:flex; justify-content:space-between; gap:0.75rem; padding:0.45rem 0; border-top:1px solid #e5e7eb;">
                 <div style="min-width:0;">
-                  <div style="font-weight:600; color:#111827;">${serial}. ${item.name || ''}</div>
-                  <div class="text-sm" style="color:#64748b;">TSO ID: ${item.id || ''}</div>
+                  <div style="font-weight:600; color:#111827;">${serial}. ${escapeHtml(item.name || '')}</div>
+                  <div class="text-sm" style="color:#64748b;">TSO ID: ${escapeHtml(item.id || '')}</div>
                 </div>
-                <div class="text-sm" style="color:#475569; white-space:nowrap; text-align:right;">${item.lastCollectionDate || 'Never'}</div>
+                <div class="text-sm" style="color:#475569; white-space:nowrap; text-align:right;">${escapeHtml(item.lastCollectionDate || 'Never')}</div>
               </div>
             `;
             serial++;
@@ -1953,10 +1953,10 @@
             contextInfo = `<div class="target-text">Target: ${formatMoney(existing.target)}</div>`;
             
             bankDropdown = `
-              <select name="bank_${dealerName}" class="bank-select" data-entry-type="${type}" data-entry-index="${index}" data-entry-dealer="${dealerName}" ${isLocked ? 'data-locked="true" disabled' : ''}>
+              <select name="bank_${escapeHtml(dealerName)}" class="bank-select" data-entry-type="${escapeHtml(type)}" data-entry-index="${index}" data-entry-dealer="${escapeHtml(dealerName)}" ${isLocked ? 'data-locked="true" disabled' : ''}>
                 <option value="">Select Bank</option>
                 ${res.banks.map(bank => `
-                  <option value="${bank}" ${((isLocked ? existing.bank : (draftBank !== undefined ? draftBank : existing.bank)) === bank) ? 'selected' : ''}>${bank}</option>
+                  <option value="${escapeHtml(bank)}" ${((isLocked ? existing.bank : (draftBank !== undefined ? draftBank : existing.bank)) === bank) ? 'selected' : ''}>${escapeHtml(bank)}</option>
                 `).join('')}
               </select>
             `;
@@ -1966,18 +1966,18 @@
           const searchText = `${dealerName} ${dealerCode} ${srName}`.toLowerCase();
           
           html += `
-            <div class="input-card ${isLocked ? 'locked' : ''}" data-entry-card="${type}" data-search-text="${searchText}">
+            <div class="input-card ${isLocked ? 'locked' : ''}" data-entry-card="${escapeHtml(type)}" data-search-text="${escapeHtml(searchText)}">
               <div class="dealer-card-meta">
-                <div class="font-bold dealer-name">${dealerName}</div>
-                ${dealerCode ? `<div class="dealer-code">Code: ${dealerCode}</div>` : ''}
-                ${srName ? `<div class="dealer-sr-name">SR: ${srName}</div>` : ''}
-                ${isLocked ? `<div class="entry-lock-badge">${existing.status || 'Submitted'} ✓</div>` : ''}
+                <div class="font-bold dealer-name">${escapeHtml(dealerName)}</div>
+                ${dealerCode ? `<div class="dealer-code">Code: ${escapeHtml(dealerCode)}</div>` : ''}
+                ${srName ? `<div class="dealer-sr-name">SR: ${escapeHtml(srName)}</div>` : ''}
+                ${isLocked ? `<div class="entry-lock-badge">${escapeHtml(existing.status || 'Submitted')} ✓</div>` : ''}
                 ${contextInfo}
                 ${bankDropdown}
               </div>
-              <input type="number" class="amount-input" name="amount_${dealerName}" placeholder="Enter your amount" value="${val}" 
-                     oninput="calcTotal('${type}')" min="0" inputmode="decimal" enterkeyhint="next"
-                     data-entry-type="${type}" data-entry-index="${index}" data-entry-dealer="${dealerName}" ${isLocked ? 'data-locked="true" disabled' : ''}>
+              <input type="number" class="amount-input" name="amount_${escapeHtml(dealerName)}" placeholder="Enter your amount" value="${escapeHtml(val)}" 
+                     oninput="calcTotal('${escapeJsString(type)}')" min="0" inputmode="decimal" enterkeyhint="next"
+                     data-entry-type="${escapeHtml(type)}" data-entry-index="${index}" data-entry-dealer="${escapeHtml(dealerName)}" ${isLocked ? 'data-locked="true" disabled' : ''}>
             </div>
           `;
         });
@@ -2011,7 +2011,7 @@
         html += `
           <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-              <span style="font-size: 14px; font-weight: 500;">${dealer}</span>
+              <span style="font-size: 14px; font-weight: 500;">${escapeHtml(dealer)}</span>
               <span style="font-size: 14px; color: #8b5cf6; font-weight: 600;">${formatMoney(secondary)}</span>
             </div>
             
@@ -2449,8 +2449,8 @@
         const count = item.dealerCount || item.tsmCount || item.rsmCount || 0;
         
         html += `
-          <tr class="expandable-row" onclick="expandView('${currentUser.role === 'ASM' ? (item.rsmId || '') : (currentUser.role === 'Admin' ? (item.asmId || '') : '')}')">
-            <td data-label="Name" style="font-weight: 600;">${item.name}</td>
+          <tr class="expandable-row" onclick="expandView('${escapeJsString(currentUser.role === 'ASM' ? (item.rsmId || '') : (currentUser.role === 'Admin' ? (item.asmId || '') : ''))}')">
+            <td data-label="Name" style="font-weight: 600;">${escapeHtml(item.name)}</td>
             <td data-label="Count">${count}</td>
             <td data-label="Projection">${formatMoney(item.projection)}</td>
             <td data-label="Collection">${formatMoney(item.collection)}</td>
@@ -2511,7 +2511,7 @@
         
         html += `
           <tr>
-            <td data-label="Dealer" style="font-weight: 600;">${item.dealer}</td>
+            <td data-label="Dealer" style="font-weight: 600;">${escapeHtml(item.dealer)}</td>
             <td data-label="Projection">${formatMoney(item.projection)}</td>
             <td data-label="Collection">${formatMoney(item.collection)}</td>
             <td data-label="Gap" class="${gapClass}">${gapDisplay}</td>
@@ -2640,14 +2640,14 @@
               <div style="flex: 1;">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                   <span style="background: ${typeColor}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold;">
-                    ${entry.type}
+                    ${escapeHtml(entry.type)}
                   </span>
                   <span class="text-sm">${time}</span>
                 </div>
                 <div class="text-sm" style="color: #6b7280; line-height: 1.4;">
-                  <div>Dealer: ${entry.dealer}</div>
-                  <div>TSM: ${entry.tsm}</div>
-                  ${entry.bank ? `<div>Bank: ${entry.bank}</div>` : ''}
+                  <div>Dealer: ${escapeHtml(entry.dealer)}</div>
+                  <div>TSM: ${escapeHtml(entry.tsm)}</div>
+                  ${entry.bank ? `<div>Bank: ${escapeHtml(entry.bank)}</div>` : ''}
                 </div>
               </div>
               <div style="text-align: right;">
@@ -2818,7 +2818,7 @@
       const container = document.getElementById('bank-report-container');
       
       if (data.error) {
-        container.innerHTML = `<div class="empty-state">${data.error}</div>`;
+        container.innerHTML = `<div class="empty-state">${escapeHtml(data.error)}</div>`;
         return;
       }
       
@@ -2826,7 +2826,7 @@
         <div style="margin-bottom: 20px;">
           <h4 style="margin: 0 0 12px 0;">Collection Summary</h4>
           <div class="summary-card">
-            <p style="margin: 0; color: #6b7280;">Report Date: ${data.reportDate}</p>
+            <p style="margin: 0; color: #6b7280;">Report Date: ${escapeHtml(data.reportDate)}</p>
           </div>
         </div>
       `;
@@ -2851,11 +2851,11 @@
       data.bankSummary.forEach(bank => {
         html += `
           <tr>
-            <td data-label="Bank" style="font-weight: 600;">${bank.bank}</td>
+            <td data-label="Bank" style="font-weight: 600;">${escapeHtml(bank.bank)}</td>
             <td data-label="Transactions">${bank.count}</td>
             <td data-label="Total Amount">${formatMoney(bank.total)}</td>
             <td data-label="Action">
-              <button onclick="viewBankDetails('${bank.bank}')" 
+              <button onclick="viewBankDetails('${escapeJsString(bank.bank)}')" 
                       style="padding: 4px 8px; font-size: 12px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer;">
                 View Details
               </button>
@@ -2870,7 +2870,7 @@
       if (data.selectedBank) {
         html += `
           <div style="margin-bottom: 24px;">
-            <h4 style="margin: 0 0 12px 0;">RSM-wise Details for ${data.selectedBank}</h4>
+            <h4 style="margin: 0 0 12px 0;">RSM-wise Details for ${escapeHtml(data.selectedBank)}</h4>
             <button onclick="loadBankReport(null, getBankReportFilterOptions())" class="back-button">Back to All Banks</button>
             
             <div class="table-scroll">
@@ -2888,7 +2888,7 @@
         data.rsmSummary.forEach(rsm => {
           html += `
             <tr>
-              <td data-label="RSM ID" style="font-weight: 600;">${rsm.rsmId}</td>
+              <td data-label="RSM ID" style="font-weight: 600;">${escapeHtml(rsm.rsmId)}</td>
               <td data-label="Transactions">${rsm.count}</td>
               <td data-label="Total Amount">${formatMoney(rsm.total)}</td>
             </tr>
@@ -2961,7 +2961,7 @@
           <div class="empty-state">
             <i>📭</i>
             <h4>No Data Found</h4>
-            <p class="text-sm">No TSM data found for ${month}</p>
+            <p class="text-sm">No TSM data found for ${escapeHtml(month)}</p>
             <p class="text-sm" style="margin-top: 8px;">Make sure:</p>
             <ul style="text-align: left; font-size: 0.75rem; color: #6b7280; margin: 8px 0; padding-left: 20px;">
               <li>You are logged in as RSM</li>
@@ -2975,7 +2975,7 @@
       
       let html = `
         <div class="summary-card" style="margin-bottom: 16px;">
-          <h5 style="margin: 0 0 8px 0;">Month: ${month}</h5>
+          <h5 style="margin: 0 0 8px 0;">Month: ${escapeHtml(month)}</h5>
           <div style="display: flex; justify-content: space-between; font-size: 12px; color: #6b7280;">
             <span>Total TSM: ${data.length}</span>
             <span>Click "View Dealers" to see dealer-wise details</span>
@@ -3010,7 +3010,7 @@
         
         html += `
           <tr>
-            <td data-label="TSM ID" style="font-weight: 600;">${tsm.tsmName}</td>
+            <td data-label="TSM ID" style="font-weight: 600;">${escapeHtml(tsm.tsmName)}</td>
             <td data-label="Dealers">${dealerCount}</td>
             <td data-label="Monthly Sales" style="font-weight: 600; color: #8b5cf6;">${formatMoney(tsm.monthlySales)}</td>
             <td data-label="Monthly Projection">${formatMoney(tsm.monthProjection)}</td>
@@ -3018,7 +3018,7 @@
             <td data-label="Gap" class="${gapClass}">${gapDisplay}</td>
             <td data-label="Completion" class="${completionClass}">${completion.toFixed(1)}%</td>
             <td data-label="Action">
-              <button onclick="viewTSMDealers('${tsm.tsmId}', '${month}', '${tsm.tsmName}')" 
+              <button onclick="viewTSMDealers('${escapeJsString(tsm.tsmId)}', '${escapeJsString(month)}', '${escapeJsString(tsm.tsmName)}')" 
                       style="padding: 4px 8px; font-size: 12px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer;">
                 View Dealers
               </button>
@@ -3127,8 +3127,8 @@
         <div class="summary-card" style="margin-bottom: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <div style="font-weight: 600;">TSM: ${tsmName}</div>
-              <div style="font-size: 12px; color: #6b7280;">Month: ${month}</div>
+              <div style="font-weight: 600;">TSM: ${escapeHtml(tsmName)}</div>
+              <div style="font-size: 12px; color: #6b7280;">Month: ${escapeHtml(month)}</div>
             </div>
             <div style="text-align: right;">
               <div style="font-size: 12px; color: #6b7280;">Total Dealers: ${data.length}</div>
@@ -3162,7 +3162,7 @@
         
         html += `
           <tr>
-            <td data-label="Dealer Name" style="font-weight: 500;">${dealer.dealerName}</td>
+            <td data-label="Dealer Name" style="font-weight: 500;">${escapeHtml(dealer.dealerName)}</td>
             <td data-label="Secondary Sales" style="font-weight: 600; color: #8b5cf6;">
               ${formatMoney(sales)}
             </td>
@@ -3274,7 +3274,7 @@
           <div class="empty-state">
             <i>📭</i>
             <h4>No Data Found</h4>
-            <p class="text-sm">No RSM data found for ${month}</p>
+            <p class="text-sm">No RSM data found for ${escapeHtml(month)}</p>
             <p class="text-sm" style="margin-top: 8px;">Make sure:</p>
             <ul style="text-align: left; font-size: 0.75rem; color: #6b7280; margin: 8px 0; padding-left: 20px;">
               <li>You are logged in as ASM</li>
@@ -3288,7 +3288,7 @@
       
       let html = `
         <div class="summary-card" style="margin-bottom: 16px;">
-          <h5 style="margin: 0 0 8px 0;">Month: ${month}</h5>
+          <h5 style="margin: 0 0 8px 0;">Month: ${escapeHtml(month)}</h5>
           <div style="display: flex; justify-content: space-between; font-size: 12px; color: #6b7280;">
             <span>Total RSM: ${data.length}</span>
             <span>Click "View TSMs" to see TSM-wise details</span>
@@ -3323,7 +3323,7 @@
         
         html += `
           <tr>
-            <td data-label="RSM ID" style="font-weight: 600;">${rsm.rsmName}</td>
+            <td data-label="RSM ID" style="font-weight: 600;">${escapeHtml(rsm.rsmName)}</td>
             <td data-label="TSMs">${rsm.tsmCount}</td>
             <td data-label="Dealers">${rsm.dealerCount}</td>
             <td data-label="Monthly Sales" style="font-weight: 600; color: #8b5cf6;">${formatMoney(rsm.monthlySales)}</td>
@@ -3332,7 +3332,7 @@
             <td data-label="Gap" class="${gapClass}">${gapDisplay}</td>
             <td data-label="Completion" class="${completionClass}">${completion.toFixed(1)}%</td>
             <td data-label="Action">
-              <button onclick="viewRSMTSMs('${rsm.rsmId}', '${month}', '${rsm.rsmName}')" 
+              <button onclick="viewRSMTSMs('${escapeJsString(rsm.rsmId)}', '${escapeJsString(month)}', '${escapeJsString(rsm.rsmName)}')" 
                       style="padding: 4px 8px; font-size: 12px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer;">
                 View TSMs
               </button>
@@ -3443,8 +3443,8 @@
         <div class="summary-card" style="margin-bottom: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <div style="font-weight: 600;">RSM: ${rsmName}</div>
-              <div style="font-size: 12px; color: #6b7280;">Month: ${month}</div>
+              <div style="font-weight: 600;">RSM: ${escapeHtml(rsmName)}</div>
+              <div style="font-size: 12px; color: #6b7280;">Month: ${escapeHtml(month)}</div>
             </div>
             <div style="text-align: right;">
               <div style="font-size: 12px; color: #6b7280;">Total TSMs: ${data.length}</div>
@@ -3479,7 +3479,7 @@
         
         html += `
           <tr>
-            <td data-label="TSM ID" style="font-weight: 600;">${tsm.tsmName}</td>
+            <td data-label="TSM ID" style="font-weight: 600;">${escapeHtml(tsm.tsmName)}</td>
             <td data-label="Dealers">${tsm.dealerCount}</td>
             <td data-label="Monthly Sales" style="font-weight: 600; color: #8b5cf6;">
               ${formatMoney(tsm.monthlySales)}
@@ -3497,7 +3497,7 @@
               ${completion.toFixed(1)}%
             </td>
             <td data-label="Action">
-              <button onclick="viewTSMDealersASM('${rsmId}', '${tsm.tsmId}', '${month}', '${tsm.tsmName}')" 
+              <button onclick="viewTSMDealersASM('${escapeJsString(rsmId)}', '${escapeJsString(tsm.tsmId)}', '${escapeJsString(month)}', '${escapeJsString(tsm.tsmName)}')" 
                       style="padding: 4px 8px; font-size: 12px; background: var(--primary); color: white; border: none; border-radius: 4px; cursor: pointer;">
                 View Dealers
               </button>
@@ -3593,8 +3593,8 @@
         <div class="summary-card" style="margin-bottom: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <div style="font-weight: 600;">TSM: ${tsmName}</div>
-              <div style="font-size: 12px; color: #6b7280;">Month: ${month}</div>
+              <div style="font-weight: 600;">TSM: ${escapeHtml(tsmName)}</div>
+              <div style="font-size: 12px; color: #6b7280;">Month: ${escapeHtml(month)}</div>
             </div>
             <div style="text-align: right;">
               <div style="font-size: 12px; color: #6b7280;">Total Dealers: ${data.length}</div>
@@ -3628,7 +3628,7 @@
         
         html += `
           <tr>
-            <td data-label="Dealer Name" style="font-weight: 500;">${dealer.dealerName}</td>
+            <td data-label="Dealer Name" style="font-weight: 500;">${escapeHtml(dealer.dealerName)}</td>
             <td data-label="Secondary Sales" style="font-weight: 600; color: #8b5cf6;">
               ${formatMoney(sales)}
             </td>
@@ -3718,6 +3718,39 @@
     function formatMoney(n) {
       if (isNaN(n) || n === null) return '0';
       return '৳' + parseFloat(n).toLocaleString('en-IN');
+    }
+
+    // Escape sheet/user data before it is interpolated into HTML strings
+    // rendered with innerHTML. Sheet cells are editable by other people, so
+    // a dealer, bank, RSM or TSM name containing markup (e.g.
+    // `<img src=x onerror=...>`) would otherwise execute in every viewer's
+    // browser. Escape & first so already-escaped input cannot double-decode.
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Escape a value for use inside a single-quoted JS string that itself
+    // sits in a double-quoted inline onclick attribute, e.g.
+    // onclick="viewBankDetails('...')". Uses \uXXXX escapes so no raw
+    // quote, angle bracket or ampersand ever reaches the HTML parser or
+    // breaks out of the JS string.
+    function escapeJsString(value) {
+      return String(value == null ? '' : value)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, '\\u0027')
+        .replace(/"/g, '\\u0022')
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
     }
 
     // --- EVENT LISTENERS ---
