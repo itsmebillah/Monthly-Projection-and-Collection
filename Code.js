@@ -787,7 +787,50 @@ function getCollectionBanks(ss) {
   return banks;
 }
 
+function getSubmittableDealerMap(ss, user) {
+  const hierarchyContext = getSheetContext("Hierarchy", ss, {
+    moduleName: "Transaction Dealer Validation"
+  });
+  const dealerMap = {};
+  const tsmId = String(user.id);
+
+  for (let i = 0; i < hierarchyContext.rows.length; i++) {
+    const row = hierarchyContext.rows[i];
+    if (String(getRowValue(row, "tsmId")) !== tsmId) {
+      continue;
+    }
+    if (!isActiveHierarchyTSO(row, hierarchyContext)) {
+      continue;
+    }
+
+    const dealerName = getOptionalTrimmedValue(row, "dealerName");
+    if (!dealerName) {
+      continue;
+    }
+
+    if (!dealerMap[dealerName]) {
+      dealerMap[dealerName] = {
+        name: dealerName,
+        rsmId: getOptionalTrimmedValue(row, "rsmId"),
+        asmId: getOptionalTrimmedValue(row, "asmId")
+      };
+    } else {
+      if (!dealerMap[dealerName].rsmId) {
+        dealerMap[dealerName].rsmId = getOptionalTrimmedValue(row, "rsmId");
+      }
+      if (!dealerMap[dealerName].asmId) {
+        dealerMap[dealerName].asmId = getOptionalTrimmedValue(row, "asmId");
+      }
+    }
+  }
+
+  return dealerMap;
+}
+
 function submitTransaction(formObject, user, contextType, meta) {
+  // NOTE: `meta` (rsm/asm) is intentionally ignored. The RSM/ASM stamped on
+  // each record is derived server-side from the Hierarchy sheet below, so a
+  // tampered client cannot re-assign a submission to another manager.
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
@@ -817,6 +860,9 @@ function submitTransaction(formObject, user, contextType, meta) {
     validBanks.forEach(function(bankName) {
       validBankLookup[normalizeComparableValue(bankName).toLowerCase()] = true;
     });
+    // Dealers this user may submit for, with the RSM/ASM from the Hierarchy
+    // sheet. Anything else in the form is rejected, never written.
+    const submittableDealers = getSubmittableDealerMap(ss, user);
 
     for (let key in formObject) {
       if (!formObject.hasOwnProperty(key) || key.indexOf("amount_") !== 0) {
@@ -833,7 +879,22 @@ function submitTransaction(formObject, user, contextType, meta) {
       }
 
       if (amount > 0) {
-        if (lockedEntries[dealerName]) {
+        // Reject dealers that are not in this TSM's active Hierarchy rows:
+        // unknown names, invented names, and other TSMs' dealers must never
+        // reach the Data sheet. Store the canonical Hierarchy spelling so
+        // near-duplicate dealer names cannot pile up in reports.
+        const dealerEntry = submittableDealers[normalizeComparableValue(dealerName)];
+        if (!dealerEntry) {
+          return {
+            status: "validation_error",
+            message: "এই ডিলারের জন্য এন্ট্রি দেওয়া যাবে না।",
+            field: "amount_" + dealerName,
+            dealerName: dealerName
+          };
+        }
+        const canonicalDealerName = dealerEntry.name;
+
+        if (lockedEntries[canonicalDealerName]) {
           return {
             status: "locked",
             message: "এই এন্ট্রি ইতোমধ্যে জমা হয়েছে।\nপরিবর্তন করা যাবে না।"
@@ -872,9 +933,9 @@ function submitTransaction(formObject, user, contextType, meta) {
           businessDate: dateStr,
           type: contextType,
           tsmId: String(user.id),
-          rsmId: meta && meta.rsm ? String(meta.rsm) : "",
-          asmId: meta && meta.asm ? String(meta.asm) : "",
-          dealerName: String(dealerName),
+          rsmId: dealerEntry.rsmId,
+          asmId: dealerEntry.asmId,
+          dealerName: canonicalDealerName,
           amount: amount,
           createdAt: new Date(),
           bank: bank,
